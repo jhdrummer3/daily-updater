@@ -177,6 +177,16 @@ print(" ".join(e.get("storePaths", [])) if e else "")' "$name")
   if $NIX profile add $new >>"$LOG" 2>&1 || $NIX profile install $new >>"$LOG" 2>&1; then
     return 0
   fi
+  # Two apps can carry a file with the same name (several of Carol's apps
+  # have their own lib/python3.x/site-packages/app_voices.py). Nix then
+  # refuses the second one at the same priority. Each app runs from its own
+  # folder, so it does not matter whose copy wins: try the next priorities.
+  local prio
+  for prio in 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    if $NIX profile add --priority $prio $new >>"$LOG" 2>&1; then
+      return 0
+    fi
+  done
   [ -n "$old" ] && { $NIX profile add $old >/dev/null 2>&1 || $NIX profile install $old >/dev/null 2>&1; }
   return 1
 }
