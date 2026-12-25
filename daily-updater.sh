@@ -589,6 +589,14 @@ find_phone() {
   local list
   list=$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}')
   if [ -n "$PHONE_USB" ] && grep -qx "$PHONE_USB" <<<"$list"; then SERIAL=$PHONE_USB; return 0; fi
+  # No phone named in the settings: use the first phone on USB, as the
+  # settings promise ("Empty means any phone you plug in"). Wi-Fi phones have
+  # a ":" in their name and are handled below.
+  if [ -z "$PHONE_USB" ]; then
+    local usb
+    usb=$(grep -v ':' <<<"$list" | head -n1)
+    if [ -n "$usb" ]; then SERIAL=$usb; return 0; fi
+  fi
   if [ -n "$PHONE_WIFI" ]; then
     grep -qx "$PHONE_WIFI" <<<"$list" || timeout 15 adb connect "$PHONE_WIFI" >/dev/null 2>&1
     if adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}' | grep -qx "$PHONE_WIFI"; then
